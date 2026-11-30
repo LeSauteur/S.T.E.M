@@ -1,3 +1,4 @@
+import { academyProgress } from '../src/academy.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { branches } from '../src/branches.js';
@@ -76,4 +77,22 @@ test('vocabulary repeats on a schedule', () => {
   assert.equal(s.vocabulary[id].box, 2);
   review(s, id, false, 2000);
   assert.deepEqual(s.vocabulary[id], { box: 0, due: 302000 });
+});
+
+test('Academy ranks require breadth as well as XP and accept old profiles', () => {
+  const old = { ...fresh(), code: undefined, usedModes: undefined };
+  const state = normalize(old);
+  const first = practices[0];
+  const at = new Date(2026, 10, 30, 12).getTime();
+  for (let i = 0; i < 8; i++) state.history.push({ id: 'repeat-' + i, practice: first.id, at, xp: 30 });
+  assert.equal(academyProgress(state).rank.english, 'Initiate');
+  for (const b of ['intelligence', 'focus', 'connection']) {
+    state.history.push({ id: b, practice: practices.find(p => p.branch === b).id, at, xp: 20 });
+  }
+  assert.equal(academyProgress(state).rank.english, 'Acolyte');
+  assert.equal(academyProgress(state).stages[0].done, false);
+  state.code.push({ id: 'rule', text: 'Мой принцип' });
+  state.journal.push({ id: 'note', at, branch: '', body: 'Первая запись' });
+  assert.equal(academyProgress(normalize(state)).stages[0].done, true);
+  assert.equal(academyProgress(normalize(state)).stages[1].done, false);
 });

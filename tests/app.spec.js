@@ -9,13 +9,13 @@ for (const [width, height] of [[360,800], [390,844], [430,932], [1440,900]]) {
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     await page.setViewportSize({ width, height });
     await page.goto(root);
-    await expect(page.getByRole('heading', heading('Центр управления'))).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Мне скучно. Дай задание' })).toBeVisible();
+    await expect(page.getByRole('heading', heading('Зал Посвящения'))).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Мне скучно. Дай испытание' })).toBeVisible();
     const sections = [
-      ['home','Центр управления'], ['skills','Дерево навыков'], ['skills/focus','Внимание и концентрация'],
-      ['lab','Лаборатория практик'], ['lab/english','Английский'], ['lab/dialogues','Симуляции диалогов'],
-      ['journal','Журнал развития'], ['profile','THE ARCHITECT'], ['stats','Аналитика'],
-      ['knowledge','База знаний'], ['natal','Натальная архитектура'], ['settings','Настройки']
+      ['home','Зал Посвящения'], ['skills','Путь Силы'], ['skills/focus','Внимание и концентрация'],
+      ['lab','Испытания Академии'], ['lab/english','Английский'], ['lab/dialogues','Симуляции диалогов'],
+      ['journal','Летопись Пути'], ['profile','THE ARCHITECT'], ['stats','Хроники Развития'],
+      ['knowledge','Архив Голокронов'], ['natal','Натальный Голокрон'], ['settings','Настройки Архива'], ['codex','Мой кодекс']
     ];
     for (const [hash,name] of sections) {
       await page.evaluate(value => { location.hash = value; }, hash);
@@ -24,7 +24,7 @@ for (const [width, height] of [[360,800], [390,844], [430,932], [1440,900]]) {
     }
     if (width < 500) {
       await page.getByRole('button', { name: 'Ещё' }).click();
-      await page.getByRole('link', { name: 'Персонаж' }).click();
+      await page.getByRole('link', { name: 'Профиль Адепта', exact: true }).click();
       await expect(page.getByRole('heading', heading('THE ARCHITECT'))).toBeVisible();
     }
     expect(errors).toEqual([]);
@@ -33,32 +33,32 @@ for (const [width, height] of [[360,800], [390,844], [430,932], [1440,900]]) {
 
 test('quick practice, reroll, persisted timer, awards, journal and offline', async ({ page, context }) => {
   await page.goto(root);
-  await expect(page.getByRole('heading', heading('Центр управления'))).toBeVisible();
+  await expect(page.getByRole('heading', heading('Зал Посвящения'))).toBeVisible();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   const dialog = page.getByRole('dialog');
   await page.getByRole('button', { name: 'У меня есть 5 минут' }).click();
   await expect(dialog.getByText(/[345] мин ·/)).toBeVisible();
   const first = await dialog.getByRole('heading', { level: 2 }).innerText();
-  await dialog.getByRole('button', { name: 'Другое задание' }).click();
+  await dialog.getByRole('button', { name: 'Другое испытание' }).click();
   await expect(dialog.getByRole('heading', { level: 2 })).not.toHaveText(first);
-  await dialog.getByRole('button', { name: 'Запустить практику' }).click();
+  await dialog.getByRole('button', { name: 'Начать испытание' }).click();
   await expect(dialog.locator('#timer')).toHaveText(/^[0-9]{2}:[0-9]{2}$/);
   await dialog.getByRole('button', { name: 'Пауза' }).click();
   const paused = await dialog.locator('#timer').innerText();
   await page.reload();
-  await page.getByRole('button', { name: 'Продолжить практику' }).click();
+  await page.getByRole('button', { name: 'Продолжить испытание' }).click();
   await expect(dialog.locator('#timer')).toHaveText(paused);
   await dialog.getByRole('button', { name: 'Продолжить таймер' }).click();
   await expect(dialog.getByRole('button', { name: 'Пауза' })).toBeVisible();
   await dialog.getByRole('textbox', { name: 'Измеримый результат' }).fill('6 повторений');
   await dialog.getByRole('textbox', { name: 'Заметка в журнал' }).fill('Проверка журнала');
-  await dialog.getByRole('button', { name: 'Отметить выполнение' }).click();
-  await expect(page.getByText(/Практика выполнена · \+\d+ XP/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Отметить прохождение' }).click();
+  await expect(page.getByText(/Испытание пройдено · \+\d+ XP/)).toBeVisible();
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole('heading', heading('Центр управления'))).toBeVisible();
-  await page.getByRole('link', { name: 'Журнал', exact: true }).click();
+  await expect(page.getByRole('heading', heading('Зал Посвящения'))).toBeVisible();
+  await page.getByRole('link', { name: 'Летопись Пути', exact: true }).click();
   await expect(page.getByText('Проверка журнала')).toBeVisible();
   await page.evaluate(() => { location.hash = '#stats'; });
   await expect(page.getByText('6 повторений')).toBeVisible();
@@ -92,4 +92,16 @@ test('lab filters, knowledge links, dialogue and local import/export', async ({ 
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#import').setInputFiles(file);
   await expect(page.getByLabel('Имя персонажа')).toHaveValue('АРХИТЕКТОР');
+  await page.evaluate(() => { location.hash = '#codex'; });
+  await page.getByRole('button', { name: 'Принять' }).first().click();
+  await page.getByLabel('Свой принцип').fill('Сначала проверяю на малом примере.');
+  await page.getByRole('button', { name: 'Добавить принцип' }).click();
+  await page.reload();
+  await expect(page.getByText('Сначала проверяю на малом примере.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'В кодексе' })).toBeDisabled();
+  await page.getByText('Сначала проверяю на малом примере.').locator('..').getByRole('button', { name: 'Убрать принцип' }).click();
+  await expect(page.getByText('Сначала проверяю на малом примере.')).toHaveCount(0);
+  await page.evaluate(() => { location.hash = '#knowledge'; });
+  await page.getByRole('link', { name: /Голокрон дисциплины/ }).click();
+  await expect(page.getByRole('heading', { name: 'Голокрон дисциплины' })).toBeVisible();
 });

@@ -27,7 +27,7 @@ export function fresh() {
     version: 1, name: 'THE ARCHITECT', characterClass: 'Архитектор-стратег', mode: '',
     maxMinutes: 15, difficulty: 3, priorities: [], disabled: [], disabledCategories: [], base: values(() => 1),
     goals: values(() => 0), xpSince: values(() => 0), history: [], journal: [],
-    recent: [], daily: null, active: null, vocabulary: {}, project: false
+    recent: [], daily: null, active: null, vocabulary: {}, project: false, code: [], usedModes: []
   };
 }
 
@@ -69,6 +69,15 @@ export function normalize(input) {
     }
   }
   s.project = input.project === true;
+  const principles = new Map();
+  for (const entry of list(input.code).slice(0, 40)) {
+    const id = trim(entry?.id, 64);
+    const text = trim(entry?.text, 240).trim();
+    if (id && text && !principles.has(text)) principles.set(text, { id, text });
+  }
+  s.code = [...principles.values()].filter((entry, i, all) => all.findIndex(item => item.id === entry.id) === i);
+  const modes = ['strategist', 'negotiator', 'explorer', 'athlete', 'performer', 'creator'];
+  s.usedModes = [...new Set([...list(input.usedModes), s.mode].filter(mode => modes.includes(mode)))];
   return s;
 }
 
