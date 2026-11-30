@@ -1,0 +1,12 @@
+{
+  "name": "stem-new-game-plus",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tests/server.mjs",
+    "test": "node --test tests/state.test.js",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": { "@playwright/test": "1.65.1" }
+}
