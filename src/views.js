@@ -1,3 +1,4 @@
+import { pathPanel, rankPanel } from './academy-views.js';
 import { branches } from './branches.js';
 import { practices } from './practices.js';
 import { articles } from './knowledge.js';
@@ -7,11 +8,11 @@ import { dialogues, words } from './trainer-content.js';
 import { achievements, branchIds, categories, dayKey, practiceFor, proficiency, summary } from './state.js';
 
 export const routes = [
-  ['home', 'Центр управления', 'grid'], ['skills', 'Дерево навыков', 'tree'],
-  ['lab', 'Лаборатория', 'flask'], ['journal', 'Журнал', 'book'],
-  ['profile', 'Персонаж', 'user'], ['stats', 'Аналитика', 'chart'],
-  ['knowledge', 'База знаний', 'layers'], ['natal', 'Натальная карта', 'orbit'],
-  ['settings', 'Настройки', 'settings']
+  ['home', 'Зал Посвящения', 'grid'], ['skills', 'Путь Силы', 'tree'],
+  ['lab', 'Испытания', 'flask'], ['journal', 'Летопись Пути', 'book'],
+  ['profile', 'Профиль Адепта', 'user'], ['stats', 'Хроники Развития', 'chart'],
+  ['knowledge', 'Архив Голокронов', 'layers'], ['natal', 'Натальный Голокрон', 'orbit'],
+  ['codex', 'Мой кодекс', 'flag'], ['settings', 'Настройки Архива', 'settings']
 ];
 const glyphs = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
@@ -67,10 +68,10 @@ export function nav(route, layout = 'desktop') {
   const items = mobile ? routes.slice(0, 4) : layout === 'more' ? routes.slice(4) : routes;
   return items.map(([id, label, glyph], i) =>
     '<a href="#' + id + '"' + (id === route ? ' aria-current="page"' : '') + '>' + icon(glyph) +
-    '<span>' + (mobile ? ['Главная', 'Навыки', 'Практики', 'Журнал'][i] : label) + '</span></a>'
+    '<span>' + (mobile ? ['Зал', 'Путь', 'Испытания', 'Летопись'][i] : label) + '</span></a>'
   ).join('') + (mobile ? '<button data-action="more" aria-expanded="false">' + icon('more') + '<span>Ещё</span></button>' : '');
 }
-const mainButton = '<button class="button primary" data-action="random" data-value="">' + icon('bolt') + 'Мне скучно. Дай задание</button>';
+const mainButton = '<button class="button primary" data-action="random" data-value="">' + icon('bolt') + 'Мне скучно. Дай испытание</button>';
 const shortcuts = () => quick.map(([id, label, glyph]) => button('random', icon(glyph) + label, id, 'shortcut')).join('');
 
 function statsCards(s, totals) {
@@ -92,28 +93,28 @@ function daily(s) {
     return '<li class="quest">' + (p
       ? '<button class="quest-main" data-action="practice" data-value="' + id + '">' + badge(p.branch) + '<span><small>' +
         (index === 0 ? 'MAIN QUEST' : branches[p.branch].name) + '</small><strong>' + escape(p.title) +
-        '</strong><span>' + p.minutes + ' мин · ' + (done ? 'Выполнено' : p.xp + ' XP') + '</span></span></button>'
+        '</strong><span>' + p.minutes + ' мин · ' + (done ? 'Пройдено' : p.xp + ' XP') + '</span></span></button>'
       : '<span class="muted">Нет подходящей практики</span>') +
       '<button class="icon-btn" data-action="daily" data-value="' + index + '" aria-label="Заменить миссию ' + (index + 1) + '">' +
       icon('shuffle') + '</button></li>';
   }).join('');
 }
 
-export function home(s, insightIndex) {
+export function home(s, insightIndex, academy) {
   const { total, totals, done } = summary(s);
   const level = proficiency(total);
   const card = insights[insightIndex];
-  const greeting = done ? 'Продолжи с одной короткой практики.' : 'Выбери короткую практику и получи первый опыт.';
-  return '<div class="home-heading"><div>' + lead('COMMAND CENTER', 'Центр управления') + '</div><span class="date">' + longDate.format(new Date()) + '</span></div>' +
-    '<div class="dashboard"><div class="main-column"><section class="hero"><div class="orbit-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><div class="core">' + icon('plus') + '</div></div><div class="hero-content">' +
-    '<span class="level">LEVEL ' + String(level.level).padStart(2, '0') + '</span><h2>' + escape(s.name) + '</h2><p class="class">' + escape(s.characterClass) + '</p><p>' + greeting + '</p>' +
-    '<div class="hero-meter"><span>Прогресс уровня</span><strong>' + level.current + ' / ' + level.step + ' XP</strong>' +
-    progress(level.current, level.step, 'Прогресс уровня') + '</div><div class="hero-actions">' + mainButton + button('random', 'У меня есть 5 минут', '5', 'secondary') +
-    (s.active ? button('resume', 'Продолжить практику', '', 'secondary') : '') +
+  const greeting = done ? 'Выбери испытание и продолжи свой путь.' : 'Первый шаг в Академии — одно короткое испытание.';
+  return '<div class="home-heading"><div>' + lead('АКАДЕМИЯ', 'Зал Посвящения') + '</div><span class="date">' + longDate.format(new Date()) + '</span></div>' +
+    '<div class="dashboard"><div class="main-column"><section class="hero"><div class="hero-content">' +
+    '<span class="level">СТУПЕНЬ ' + String(level.level).padStart(2, '0') + '</span><h2>' + escape(s.name) + '</h2><p class="class">' + escape(s.characterClass) + '</p><p>' + greeting + '</p>' +
+    '<div class="hero-meter"><span>Опыт ступени</span><strong>' + level.current + ' / ' + level.step + ' XP</strong>' +
+    progress(level.current, level.step, 'Опыт ступени') + '</div><div class="hero-actions">' + mainButton + button('random', 'У меня есть 5 минут', '5', 'secondary') +
+    (s.active ? button('resume', 'Продолжить испытание', '', 'secondary') : '') +
     '</div></div></section><section class="quick-panel"><h2>Быстрый старт</h2><div class="quick">' + shortcuts() + '</div></section>' +
-    '<section><div class="section-heading"><h2>Характеристики</h2><a href="#skills">Дерево навыков</a></div>' + statsCards(s, totals) + '</section></div>' +
-    '<aside class="rail"><section class="panel missions"><div class="section-heading"><h2>Миссии дня</h2>' + icon('flag') + '</div><ol>' +
-    daily(s) + '</ol></section><section class="panel insight"><div class="section-heading"><span class="overline">DAILY INSIGHT</span>' +
+    '<section><div class="section-heading"><h2>Характеристики</h2><a href="#skills">Путь Силы</a></div>' + statsCards(s, totals) + '</section></div>' +
+    '<aside class="rail"><section class="panel missions"><div class="section-heading"><h2>Испытания дня</h2>' + icon('flag') + '</div><ol>' +
+    daily(s) + '</ol></section>' + rankPanel(academy) + pathPanel(academy) + '<section class="panel insight"><div class="section-heading"><span class="overline">DAILY INSIGHT</span>' +
     '<button class="icon-btn" data-action="insight" aria-label="Другая мысль">' + icon('shuffle') + '</button></div>' +
     '<blockquote>«' + escape(card.quote) + '»</blockquote><p>' + escape(card.explanation) + '</p><p class="insight-action">' + escape(card.action) +
     '</p></section></aside></div>';
@@ -123,11 +124,11 @@ function practiceCard(p) {
   return '<article class="practice-card panel tint ' + p.branch + '"><div class="section-heading">' + badge(p.branch) + '<span class="mono">' +
     p.minutes + ' мин · ' + p.xp + ' XP</span></div><h3>' + escape(p.title) + '</h3><p>' + escape(p.description) +
     '</p><p class="muted">' + escape(p.skill) + ' · ' + levels[p.difficulty] + '</p>' +
-    button('practice', 'Открыть практику', p.id, 'secondary') + '</article>';
+    button('practice', 'Открыть испытание', p.id, 'secondary') + '</article>';
 }
 export function skills(s, sub) {
   const { totals } = summary(s);
-  if (!branchIds.includes(sub)) return lead('SKILL TREE', 'Дерево навыков', 'XP показывает игровой прогресс по каждой ветке.') +
+  if (!branchIds.includes(sub)) return lead('SKILL TREE', 'Путь Силы', 'XP показывает игровой прогресс по каждой ветке.') +
     statsCards(s, totals);
   const b = branches[sub];
   const stat = totals[sub];
@@ -146,7 +147,7 @@ export function lab(f) {
   const found = practices.filter(p => (!f.minutes || p.minutes <= Number(f.minutes)) && (!f.difficulty || String(p.difficulty) === f.difficulty) &&
     (!f.category || p.category === f.category) && (!f.branch || p.branch === f.branch) && (!f.equipment || p.equipment === f.equipment) &&
     (!f.tag || p.tags.includes(f.tag)) && (!f.q || (p.title + ' ' + p.goal + ' ' + p.skill).toLowerCase().includes(f.q.toLowerCase())));
-  return lead('TRAINING LAB', 'Лаборатория практик', 'Выбери задачу, которую можно сделать прямо сейчас.') +
+  return lead('ПРАКТИКА', 'Испытания Академии', 'Выбери задачу, которую можно сделать прямо сейчас.') +
     '<div class="actions"><a class="button secondary" href="#lab/english">Английский</a><a class="button secondary" href="#lab/dialogues">Диалоги</a></div>' +
     '<form class="filter-grid panel" id="lab-filter"><label>Поиск<input name="q" placeholder="Название или цель" value="' + escape(f.q) + '"></label>' +
     select('minutes','Время',[['','Любое'], [3,'До 3 мин'],[5,'До 5 мин'],[10,'До 10 мин'],[15,'До 15 мин']],f.minutes) +
@@ -187,6 +188,58 @@ export function dialogue(id, reply) {
       '</strong><p>' + escape(d.options[reply].feedback) + '</p></div>' : ''), 'reading');
 }
 
+const archives = [
+  [
+    "discipline",
+    "Голокрон дисциплины",
+    [
+      "vitality",
+      "focus"
+    ],
+    "Внимание, нагрузка и восстановление"
+  ],
+  [
+    "strategy",
+    "Голокрон стратегии",
+    [
+      "intelligence"
+    ],
+    "Память, решения и работа с информацией"
+  ],
+  [
+    "word",
+    "Голокрон слова",
+    [
+      "connection"
+    ],
+    "Общение и совместная работа"
+  ],
+  [
+    "observer",
+    "Голокрон наблюдателя",
+    [
+      "awareness",
+      "curiosity"
+    ],
+    "Восприятие, исследование и обучение"
+  ],
+  [
+    "control",
+    "Голокрон самоконтроля",
+    [
+      "courage"
+    ],
+    "Инициатива и управление реакциями"
+  ],
+  [
+    "creation",
+    "Голокрон творчества",
+    [
+      "play"
+    ],
+    "Эксперименты и импровизация"
+  ]
+];
 export function knowledge(sub) {
   const a = articles.find(v => v.id === sub);
   if (a) return '<a class="back" href="#knowledge">Все материалы</a>' + lead('KNOWLEDGE BASE', escape(a.title)) +
@@ -195,11 +248,22 @@ export function knowledge(sub) {
       .map(([title, body]) => '<h2>' + title + '</h2><p>' + escape(body) + '</p>').join('') +
     (a.practiceId ? button('practice', 'Открыть упражнение', a.practiceId, 'secondary') : '') +
     (a.source ? '<p><a href="' + escape(a.source) + '" target="_blank" rel="noopener noreferrer">' + escape(a.sourceLabel || 'Источник') + '</a></p>' : '') + '</article>';
-  return lead('KNOWLEDGE BASE', 'База знаний', 'Короткие материалы с конкретным действием для практики.') +
-    '<div class="card-grid">' + articles.map(a => '<article class="panel"><span class="overline">' + escape(a.kind) +
-      '</span><h2><a href="#knowledge/' + a.id + '">' + escape(a.title) + '</a></h2><p>' + escape(a.summary) + '</p></article>').join('') + '</div>';
+  const archive = archives.find(([id]) => sub === 'group-' + id);
+  if (archive) {
+    const [,title,group,description] = archive;
+    return '<a class="back" href="#knowledge">К архиву</a>' + lead('АРХИВ', title, description) +
+      '<div class="card-grid">' + articles.filter(item => group.includes(item.branch)).map(item =>
+        '<article class="panel"><span class="overline">' + escape(item.kind) + '</span><h2><a href="#knowledge/' +
+        item.id + '">' + escape(item.title) + '</a></h2><p>' + escape(item.summary) + '</p></article>').join('') + '</div>';
+  }
+  return lead('АРХИВ АКАДЕМИИ', 'Архив Голокронов', 'Записи о навыках с испытаниями для практики.') +
+    '<div class="card-grid">' + archives.map(([id,title,group,description]) =>
+      '<a class="panel holocron" href="#knowledge/group-' + id + '"><span class="relic" aria-hidden="true">' +
+      icon('layers') + '</span><h2>' + title + '</h2><p>' + description + '</p><small>Записей: ' +
+      articles.filter(item => group.includes(item.branch)).length + '</small></a>').join('') +
+    '<a class="panel holocron" href="#codex"><span class="relic" aria-hidden="true">' + icon('flag') +
+    '</span><h2>Голокрон внутреннего кодекса</h2><p>Принципы, по которым ты выбираешь действовать</p></a></div>';
 }
-
 function natalCards(list) {
   return list.map(a => '<details class="panel"><summary><span>' + escape(a.title) + '</span><small>' + escape(a.placement) +
     '</small></summary><div class="details-content"><h3>' + escape(a.archetype) + '</h3>' +
@@ -208,7 +272,7 @@ function natalCards(list) {
     '<div class="actions">' + a.branches.map(branchLink).join('') + '</div></div></details>').join('');
 }
 export function natalPage() {
-  return lead('NATAL ARCHITECTURE', 'Натальная архитектура', 'Символическая карта для саморефлексии. Положения и аспекты приведены по исходному профилю.') +
+  return lead('NATAL ARCHITECTURE', 'Натальный Голокрон', 'Символическая карта для саморефлексии. Положения и аспекты приведены по исходному профилю.') +
     '<h2>Архетипы</h2><div class="details-grid">' + natalCards(archetypes) + '</div><h2>Положения</h2><p>' +
     escape(fifthHouse) + '</p><div class="details-grid">' + natalCards(natal) + '</div>' +
     panel('Аспекты', '<ul class="clean-list">' + rows(aspects) + '</ul>', 'spaced');
@@ -224,20 +288,22 @@ function branchBars(totals) {
   return '<div class="bars">' + branchOrder.map(b => '<div class="tint ' + b + '"><span>' + branches[b].name +
     '</span>' + progress(totals[b].xp, max, branches[b].name + ' XP') + '<strong>' + totals[b].xp + '</strong></div>').join('') + '</div>';
 }
-export function profile(s) {
+const formTitles = { strategist:'Форма Стратега', negotiator:'Форма Переговорщика', explorer:'Форма Исследователя', athlete:'Форма Атлета', performer:'Форма Перформера', creator:'Форма Архитектора' };
+export function profile(s, academy) {
   const { total, totals, done } = summary(s);
   const level = proficiency(total);
   const unlocked = achievements(s);
   return lead('CHARACTER PROFILE', escape(s.name), escape(s.characterClass)) +
-    '<div class="metrics"><div class="panel"><strong>' + level.level + '</strong><span>Уровень</span></div><div class="panel"><strong>' + total +
+    '<div class="metrics"><div class="panel"><strong>' + level.level + '</strong><span>Ступень</span></div><div class="panel"><strong>' + total +
     '</strong><span>Игровой опыт</span></div><div class="panel"><strong>' + done + '</strong><span>Практики</span></div></div>' +
+    '<div class="detail-grid">' + rankPanel(academy, true) + pathPanel(academy, true) + '</div>' +
     '<div class="detail-grid">' + panel('Распределение опыта', branchBars(totals)) +
     panel('Открытые навыки', '<ul class="clean-list">' + branchOrder.map(b =>
       '<li><a href="#skills/' + b + '">' + branches[b].name + '</a><small>' + totals[b].skills.size + ' из ' +
       branches[b].skills.length + '</small></li>').join('') + '</ul>') + '</div>' +
-    '<h2>Характеристики</h2>' + statsCards(s, totals) + '<h2>Режимы персонажа</h2><p class="muted">Поведенческие роли для разных ситуаций.</p><div class="card-grid">' +
-    modes.map(m => '<article class="panel"><span class="overline">' + (s.mode === m.id ? 'АКТИВЕН' : 'РЕЖИМ') + '</span><h3>' +
-      escape(m.title) + '</h3><p>' + escape(m.description) + '</p><blockquote>«' + escape(m.phrase) + '»</blockquote><p>' +
+    '<h2>Характеристики</h2>' + statsCards(s, totals) + '<h2>Учебные формы</h2><p class="muted">Выбери форму под предстоящее испытание.</p><div class="card-grid">' +
+    modes.map(m => '<article class="panel"><span class="overline">' + (s.mode === m.id ? 'АКТИВНА' : m.title) + '</span><h3>' +
+      formTitles[m.id] + '</h3><p>' + escape(m.description) + '</p><blockquote>«' + escape(m.phrase) + '»</blockquote><p>' +
       escape(m.qualities.join(' · ')) + '</p><p>' + escape(m.scenario) + '</p><div class="actions">' + branchLink(m.branch) +
       button('mode', s.mode === m.id ? 'Выключить' : 'Активировать', m.id, 'secondary') + '</div></article>').join('') +
     '</div><h2>Достижения</h2><div class="card-grid">' + unlocked.map(([title, desc, enabled]) =>
@@ -249,8 +315,8 @@ export function profile(s) {
 export function journal(s, f) {
   const found = [...s.journal].reverse().filter(j => (!f.branch || j.branch === f.branch) &&
     (!f.q || j.body.toLowerCase().includes(f.q.toLowerCase())) && (!f.start || dayKey(j.at) >= f.start) && (!f.end || dayKey(j.at) <= f.end));
-  return lead('JOURNAL', 'Журнал развития') +
-    '<form id="journal-new" class="panel stack"><label>Новая запись<textarea required name="body" maxlength="3000" rows="3" placeholder="Что получилось? Что стоит повторить?"></textarea></label>' +
+  return lead('JOURNAL', 'Летопись Пути') +
+    '<form id="journal-new" class="panel stack"><label>Новая запись<textarea required name="body" maxlength="3000" rows="3" placeholder="Что удалось? Что стоит повторить?"></textarea></label>' +
     select('branch','Ветка',[['','Свободная запись'],...branchOptions.slice(1)],'') + '<button class="button primary">Сохранить запись</button></form>' +
     '<form class="filter-grid panel spaced" id="journal-filter"><label>Поиск<input name="q" value="' + escape(f.q) + '"></label>' +
     select('branch','Ветка',branchOptions,f.branch) + '<label>С<input type="date" name="start" value="' + escape(f.start) +
@@ -284,7 +350,7 @@ export function stats(s, days, grain) {
   });
   const min = [...sorted].reverse().find(b => !s.disabled.includes(b));
   const goalStats = summary(s).totals;
-  return lead('DEVELOPMENT ANALYTICS', 'Аналитика', 'Статистика выполненных практик и игрового опыта.') +
+  return lead('DEVELOPMENT ANALYTICS', 'Хроники Развития', 'Статистика выполненных практик и игрового опыта.') +
     '<div class="actions">' + [7,30,90].map(v => button('period',v + ' дней',v, v === days ? 'selected' : 'secondary')).join('') +
     '</div><div class="metrics"><div class="panel"><strong>' + done + '</strong><span>Практики</span></div><div class="panel"><strong>' +
     total + '</strong><span>Игровой XP</span></div><div class="panel"><strong>' + repeat.size + '</strong><span>Разных практик</span></div></div>' +
@@ -308,7 +374,7 @@ export function stats(s, days, grain) {
 }
 
 export function settings(s) {
-  return lead('SETTINGS', 'Настройки') + '<form id="settings" class="panel stack"><div class="filter-grid">' +
+  return lead('SETTINGS', 'Настройки Архива') + '<form id="settings" class="panel stack"><div class="filter-grid">' +
     '<label>Имя персонажа<input name="name" required maxlength="48" value="' + escape(s.name) + '"></label>' +
     '<label>Основной класс<input name="class" required maxlength="72" value="' + escape(s.characterClass) + '"></label>' +
     select('minutes','Длительность быстрых практик',[3,5,10,15].map(n => [n, 'До ' + n + ' мин']),s.maxMinutes) +
@@ -324,8 +390,9 @@ export function settings(s) {
     categories.map(category => '<label class="check"><input type="checkbox" name="disabled-category" value="' + escape(category) + '"' +
       (s.disabledCategories.includes(category) ? ' checked' : '') + '>Отключить ' + escape(category) + '</label>').join('') +
     '</div></fieldset><button class="button primary">Сохранить настройки</button></form>' +
-    panel('Резервная копия', '<p>Журнал, XP и настройки хранятся в этом браузере.</p><div class="actions">' +
+    panel('Резервная копия', '<p>Летопись, кодекс, XP и настройки хранятся в этом браузере.</p><div class="actions">' +
       button('export','Экспорт JSON','','secondary') + '<label class="button secondary upload">Импорт JSON<input id="import" type="file" accept="application/json,.json" aria-label="Импорт JSON"></label></div>', 'spaced') +
+    panel('Мой кодекс', '<a class="button secondary" href="#codex">Открыть личный кодекс</a>', 'spaced') +
     panel('На главном экране', '<p>Установи NEW GAME+ из меню браузера. На iPhone открой меню «Поделиться» и выбери «На экран Домой».</p>' +
       button('install','Установить','','secondary'), 'spaced');
 }

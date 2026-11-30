@@ -1,3 +1,5 @@
+import { academyProgress, tenets } from './academy.js';
+import { codexPage } from './academy-views.js';
 import { branches } from './branches.js';
 import { insights } from './insights.js';
 import { words, dialogues } from './trainer-content.js';
@@ -51,16 +53,18 @@ function render() {
   const [page, sub] = getRoute();
   const label = routes.find(([id]) => id === page)[1];
   document.title = label + ' · NEW GAME+';
+  const academy = academyProgress(state);
   const content = {
-    home: () => home(state, insightIndex),
+    home: () => home(state, insightIndex, academy),
     skills: () => skills(state, sub),
     lab: () => sub === 'english' ? english(state, wordSession) : sub === 'dialogues' ? dialogue(dialogueId, dialogueReply) : lab(labFilters),
     journal: () => journal(state, journalFilters),
-    profile: () => profile(state),
+    profile: () => profile(state, academy),
     stats: () => stats(state, period, grain),
     knowledge: () => knowledge(sub),
     natal: natalPage,
-    settings: () => settings(state)
+    settings: () => settings(state),
+    codex: () => codexPage(state)
   }[page]();
   const logo = '<a class="brand" href="#home"><span class="brand-icon">' + icon('plus') +
     '</span><span>NEW GAME<strong>+</strong><small>S.T.E.M</small></span></a>';
@@ -104,22 +108,22 @@ function renderMission() {
     btn('pause', active.ends ? 'Пауза' : active.left ? 'Продолжить таймер' : 'Время вышло') + btn('restart', 'Сбросить таймер') +
     '</section><form id="mission-finish" class="stack"><label>Измеримый результат <small>· необязательно</small><input name="metric" maxlength="180" placeholder="Например, 6 повторений или 8 деталей"></label>' +
     '<label>Заметка в журнал <small>· необязательно</small><textarea name="body" maxlength="3000" rows="2" placeholder="Что получилось? Что стоит повторить?"></textarea></label>' +
-    '<button class="button primary" type="submit">Отметить выполнение</button>' + btn('abandon', 'Завершить без записи') + '</form>' : '';
+    '<button class="button primary" type="submit">Отметить прохождение</button>' + btn('abandon', 'Завершить без записи') + '</form>' : '';
   const caution = [['Меры предосторожности', p.safety], ['Типичные ошибки', p.mistakes], ['Упростить', p.easier], ['Усложнить', p.harder]]
     .filter(([,v]) => v).map(([k,v]) => '<p><strong>' + k + '</strong><br>' + escape(v) + '</p>').join('');
   const related = p.archetypes?.length ? '<p class="muted">Также в <a href="#natal" data-action="close">натальной архитектуре</a></p>' : '';
   const draft = new FormData(mission.querySelector('form') || document.createElement('form'));
   mission.innerHTML = '<div class="section-heading"><span class="overline">' + branches[p.branch].name +
-    '</span><button class="icon-btn close" data-action="close" aria-label="Закрыть" autofocus>×</button></div>' +
+    ' · Испытание</span><button class="icon-btn close" data-action="close" aria-label="Закрыть" autofocus>×</button></div>' +
     '<h2 id="mission-title">' + escape(p.title) + '</h2><p class="mono">' + p.minutes + ' мин · ' +
     ['','Легко','Средне','Сложно'][p.difficulty] + ' · ' + p.xp + ' базовых XP</p><p>' + escape(p.description) +
     '</p><p><strong>Цель</strong><br>' + escape(p.goal) + '</p><p><strong>Оборудование</strong><br>' +
     escape(p.equipment) + '</p><h3>Как выполнить</h3><ol class="steps">' +
-    p.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol><p><strong>Критерий выполнения</strong><br>' +
+    p.steps.map(step => '<li>' + escape(step) + '</li>').join('') + '</ol><p><strong>Результат и критерий прохождения</strong><br>' +
     escape(p.criterion) + '</p>' + (caution ? '<details><summary>Адаптация и техника</summary>' + caution + '</details>' : '') +
     (p.source?.url ? '<p><a href="' + escape(p.source.url) + '" target="_blank" rel="noopener noreferrer">' + escape(p.source.title) + '</a></p>' : '') +
-    related + (clock || '<div class="actions">' + btn('start', 'Запустить практику', 'primary') +
-      (pickFilter ? btn('another', 'Другое задание') : '') + '</div>');
+    related + (clock || '<div class="actions">' + btn('start', 'Начать испытание', 'primary') +
+      (pickFilter ? btn('another', 'Другое испытание') : '') + '</div>');
   if (active) {
     const form = mission.querySelector('form');
     form.elements.metric.value = draft.get('metric') || '';
@@ -174,6 +178,15 @@ function checkWord(value) {
   persist();
   render();
 }
+function addPrinciple(value) {
+  const text = value?.trim().slice(0,240);
+  if (!text) { tell('Впиши свой принцип.'); return; }
+  if (state.code.some(item => item.text === text)) { tell('Этот принцип уже в кодексе.'); return; }
+  if (state.code.length >= 40) { tell('В кодексе помещается 40 принципов.'); return; }
+  state.code.push({ id: uid(), text });
+  if (persist()) tell('Принцип сохранён.');
+  render();
+}
 const actions = {
   more: () => toggleMore(),
   random: value => choose(value ? (/^\d+$/.test(value) ? { minutes: Number(value) } : { tag: value }) : {}),
@@ -225,7 +238,18 @@ const actions = {
   'word-choice': checkWord,
   dialogue: id => { dialogueId = id; dialogueReply = undefined; render(); },
   'dialogue-reply': index => { dialogueReply = Number(index); render(); },
-  mode: id => { state.mode = state.mode === id ? '' : id; persist(); render(); },
+  mode: id => {
+    state.mode = state.mode === id ? '' : id;
+    if (state.mode && !state.usedModes.includes(id)) state.usedModes.push(id);
+    persist();
+    render();
+  },
+  'add-tenet': id => addPrinciple(tenets.find(item => item[0] === id)?.[1]),
+  'remove-principle': id => {
+    state.code = state.code.filter(item => item.id !== id);
+    persist();
+    render();
+  },
   project: () => { state.project = true; persist(); render(); },
   period: value => { period = Number(value); render(); },
   grain: value => { grain = value; render(); },
@@ -270,17 +294,25 @@ document.addEventListener('submit', async e => {
       const latest = load();
       if (latest.active?.session === current?.session || latest.history.some(h => h.id === current?.session)) state = latest;
       const previousLevel = proficiency(summary(state).total).level;
+      const previousAcademy = academyProgress(state);
       const item = complete(state, current, values.metric, values.body);
       if (!item) return;
       mission.close();
       const level = proficiency(summary(state).total).level;
-      if (persist()) tell('Практика выполнена · +' + item.xp + ' XP' + (level > previousLevel ? ' · Уровень ' + level : ''));
+      if (persist()) {
+        const { rank, darth } = academyProgress(state);
+        let award = level > previousLevel ? ' · Ступень ' + level : '';
+        if (rank.id !== previousAcademy.rank.id) award = ' · Ранг: ' + rank.title;
+        if (darth.done && !previousAcademy.darth.done) award = ' · Титул Darth';
+        tell('Испытание пройдено · +' + item.xp + ' XP' + award);
+      }
       render();
     };
     if (navigator.locks) await navigator.locks.request('stem-practice', apply);
     else apply();
     return;
   }
+  if (id === 'codex-add') { addPrinciple(values.principle); return; }
   if (id === 'word-answer') { checkWord(values.answer); return; }
   if (id === 'lab-filter') labFilters = values;
   if (id === 'journal-filter') journalFilters = values;
