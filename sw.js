@@ -1,9 +1,9 @@
 const prefix = 'stem-new-game-';
-const cacheName = prefix + '2';
+const cacheName = prefix + '3';
 const assets = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './assets/academy-hall.webp', './assets/icon.svg', './assets/icon-192.png', './assets/icon-512.png',
-  './src/academy.js', './src/academy-views.js', './src/app.js', './src/views.js', './src/state.js', './src/branches.js',
+  './src/practice-history.js', './src/academy.js', './src/academy-views.js', './src/app.js', './src/views.js', './src/state.js', './src/branches.js',
   './src/practices.js', './src/knowledge.js', './src/insights.js',
   './src/natal.js', './src/trainer-content.js'
 ];

@@ -294,14 +294,18 @@ document.addEventListener('submit', async e => {
       const latest = load();
       if (latest.active?.session === current?.session || latest.history.some(h => h.id === current?.session)) state = latest;
       const previousLevel = proficiency(summary(state).total).level;
-      const previousRank = academyProgress(state).rank.english;
+      const previousAcademy = academyProgress(state);
       const item = complete(state, current, values.metric, values.body);
       if (!item) return;
       mission.close();
       const level = proficiency(summary(state).total).level;
-      const rank = academyProgress(state).rank;
-      const award = rank.english !== previousRank ? ' · Ранг: ' + rank.title : level > previousLevel ? ' · Ступень ' + level : '';
-      if (persist()) tell('Испытание пройдено · +' + item.xp + ' XP' + award);
+      if (persist()) {
+        const { rank, darth } = academyProgress(state);
+        let award = level > previousLevel ? ' · Ступень ' + level : '';
+        if (rank.id !== previousAcademy.rank.id) award = ' · Ранг: ' + rank.title;
+        if (darth.done && !previousAcademy.darth.done) award = ' · Титул Darth';
+        tell('Испытание пройдено · +' + item.xp + ' XP' + award);
+      }
       render();
     };
     if (navigator.locks) await navigator.locks.request('stem-practice', apply);

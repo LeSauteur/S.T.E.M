@@ -1,8 +1,10 @@
 import { branches } from './branches.js';
 import { practices } from './practices.js';
 import { words } from './trainer-content.js';
+import { recordAcademyProgress } from './academy.js';
+import { branchIds, dayKey, practiceFor, summary } from './practice-history.js';
 
-export const branchIds = Object.keys(branches);
+export { branchIds, byId, dayKey, practiceFor, summary } from './practice-history.js';
 export const categories = [...new Set(practices.map(p => p.category))];
 export const categoryFor = branch => practices.find(p => p.branch === branch)?.category;
 const practiceIds = new Set(practices.map(p => p.id));
@@ -10,10 +12,6 @@ const wordIds = new Set(words.map(w => w.id));
 const storageKey = 'stem.newgame.v1';
 export const proficiency = (xp, step = 100) => ({ level: Math.floor(xp / step) + 1, current: xp % step, step });
 export const uid = () => crypto.randomUUID();
-export const dayKey = (now = Date.now()) => {
-  const d = new Date(now);
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x, i) => String(x).padStart(i ? 2 : 4, '0')).join('-');
-};
 const values = (calc) => Object.fromEntries(branchIds.map(id => [id, calc(id)]));
 const trim = (value, cap, fallback = '') => typeof value === 'string' ? value.slice(0, cap) : fallback;
 const integer = (value, min, max, fallback = min) => Number.isInteger(value) ? Math.min(max, Math.max(min, value)) : fallback;
@@ -27,7 +25,8 @@ export function fresh() {
     version: 1, name: 'THE ARCHITECT', characterClass: 'Архитектор-стратег', mode: '',
     maxMinutes: 15, difficulty: 3, priorities: [], disabled: [], disabledCategories: [], base: values(() => 1),
     goals: values(() => 0), xpSince: values(() => 0), history: [], journal: [],
-    recent: [], daily: null, active: null, vocabulary: {}, project: false, code: [], usedModes: []
+    recent: [], daily: null, active: null, vocabulary: {}, project: false, code: [], usedModes: [],
+    academy: { rank: 'Initiate', stage: null, darth: false }
   };
 }
 
@@ -55,7 +54,7 @@ export function normalize(input) {
     id: j.id, at: j.at, branch: branchIds.includes(j.branch) ? j.branch : '', body: trim(j.body, 3000)
   })).filter(j => j.body.trim());
   s.recent = list(input.recent).filter(id => practiceIds.has(id)).slice(-14);
-  if (object(input.daily) && typeof input.daily.day === 'string' && /^d{4}-d{2}-d{2}$/.test(input.daily.day) && Array.isArray(input.daily.ids) && input.daily.ids.length === 5) {
+  if (object(input.daily) && typeof input.daily.day === 'string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(input.daily.day) && Array.isArray(input.daily.ids) && input.daily.ids.length === 5) {
     s.daily = { day: input.daily.day, ids: input.daily.ids.map(id => practiceIds.has(id) ? id : null) };
   }
   const a = input.active;
@@ -78,27 +77,48 @@ export function normalize(input) {
   s.code = [...principles.values()].filter((entry, i, all) => all.findIndex(item => item.id === entry.id) === i);
   const modes = ['strategist', 'negotiator', 'explorer', 'athlete', 'performer', 'creator'];
   s.usedModes = [...new Set([...list(input.usedModes), s.mode].filter(mode => modes.includes(mode)))];
+  if (object(input.academy)) s.academy = input.academy;
+  recordAcademyProgress(s);
   return s;
 }
 
-export function load() {
+function storedProfile() {
   try {
-    const raw = localStorage.getItem(storageKey);
-    return raw ? normalize(JSON.parse(raw)) : fresh();
+    return JSON.parse(localStorage.getItem(storageKey));
   } catch {
-    return fresh();
+    return null;
   }
 }
-export function save(s) {
+
+function writeProfile(profile) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(s));
+    localStorage.setItem(storageKey, JSON.stringify(profile));
     return true;
   } catch {
     return false;
   }
 }
-export const byId = new Map(practices.map(p => [p.id, p]));
-export const practiceFor = id => byId.get(id);
+
+export function load() {
+  const stored = storedProfile();
+  if (!stored) return fresh();
+  try {
+    const s = normalize(stored);
+    if (s.academy.rank !== stored.academy?.rank || s.academy.stage !== stored.academy?.stage ||
+        s.academy.darth !== stored.academy?.darth) {
+      writeProfile({ ...stored, academy: s.academy });
+    }
+    return s;
+  } catch {
+    return fresh();
+  }
+}
+
+export function save(s) {
+  // A restore or a save from another tab can carry an older Academy record.
+  recordAcademyProgress(s, storedProfile()?.academy);
+  return writeProfile(s);
+}
 
 export function pickPractice(s, filters = {}, source = practices) {
   const base = source.filter(p => !s.disabled.includes(p.branch) && !s.disabledCategories.includes(p.category)
@@ -148,22 +168,6 @@ export function complete(s, active, metric = '', body = '', now = Date.now()) {
   if (body.trim()) s.journal.push({ id: uid(), at: now, branch: p.branch, body: trim(body, 3000).trim() });
   s.active = null;
   return item;
-}
-
-export function summary(s, history = s.history) {
-  const totals = values(() => ({ xp: 0, done: 0, skills: new Set() }));
-  let total = 0;
-  for (const h of history) {
-    const p = practiceFor(h.practice);
-    const stat = totals[p.branch];
-    stat.done += 1;
-    stat.skills.add(p.skill);
-    if (h.at >= s.xpSince[p.branch]) {
-      total += h.xp;
-      stat.xp += h.xp;
-    }
-  }
-  return { total, totals, done: history.length };
 }
 
 export function achievements(s) {

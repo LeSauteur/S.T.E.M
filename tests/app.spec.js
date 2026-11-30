@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { dayKey, fresh } from '../src/state.js';
 
 const root = '/S.T.E.M/';
 const heading = name => ({ name, exact: true });
@@ -104,4 +106,79 @@ test('lab filters, knowledge links, dialogue and local import/export', async ({ 
   await page.evaluate(() => { location.hash = '#knowledge'; });
   await page.getByRole('link', { name: /Голокрон дисциплины/ }).click();
   await expect(page.getByRole('heading', { name: 'Голокрон дисциплины' })).toBeVisible();
+});
+
+test('earned Academy rank and stage survive XP reset, code removal, reload and backup restore', async ({ page, context }) => {
+  const { academy, ...legacy } = fresh();
+  const at = Date.now();
+  legacy.name = 'ТЕСТОВЫЙ АДЕПТ';
+  legacy.code = [{ id: 'first-rule', text: 'Проверяю выводы действием' }];
+  legacy.journal = [{ id: 'first-note', at, branch: 'vitality', body: 'Запись до обновления' }];
+  legacy.priorities = ['focus'];
+  legacy.vocabulary = { notice: { due: at, box: 2 } };
+  legacy.daily = { day: dayKey(at), ids: ['cause-map', 'chair-rise', 'single-object', 'prediction-log', 'listen-back'] };
+  legacy.history = ['chair-rise', 'cause-map', 'chair-rise', 'single-object', 'chair-rise', 'listen-back']
+    .map((practice, i) => ({ id: 'previous-' + i, practice, at: at - (i % 3) * 86400000, xp: 25, metric: '' }))
+    .sort((a,b) => a.at - b.at);
+
+  const importProfile = async (tab, file) => {
+    tab.once('dialog', dialog => dialog.accept());
+    await tab.locator('#import').setInputFiles(file);
+    await expect(tab.getByLabel('Имя персонажа')).toHaveValue(legacy.name);
+  };
+  const go = (tab, hash) => tab.evaluate(value => { location.hash = value; }, hash);
+  const legacyFile = { name: 'legacy.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(legacy)) };
+  await page.goto(root + '#settings');
+  await importProfile(page, legacyFile);
+  await go(page, '#profile');
+  await expect(page.locator('.rank-title')).toHaveText('Аколит');
+  await expect(page.locator('.path-stages summary').filter({ hasText: 'Посвящение' })).toContainText('Пройден');
+
+  await go(page, '#skills/vitality');
+  await page.locator('.practice-card').filter({ hasText: 'Подъём со стула' }).getByRole('button', { name: 'Открыть испытание' }).click();
+  await page.getByRole('button', { name: 'Начать испытание' }).click();
+  await page.getByRole('button', { name: 'Отметить прохождение' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Ранг: Ученик' })).toBeVisible();
+
+  await go(page, '#settings');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('fieldset').filter({ hasText: 'VITALITY' }).getByRole('button', { name: 'Сбросить XP' }).click();
+  await go(page, '#codex');
+  await page.getByRole('button', { name: 'Убрать принцип' }).click();
+  await go(page, '#profile');
+  await page.reload();
+  await expect(page.locator('.rank-title')).toHaveText('Ученик');
+  await expect(page.locator('.path-stages summary').filter({ hasText: 'Посвящение' })).toContainText('Пройден');
+  await expect(page.locator('.metrics .panel').filter({ hasText: 'Игровой опыт' })).toHaveText('75Игровой опыт');
+
+  await go(page, '#settings');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Экспорт JSON' }).click();
+  const file = await (await downloadPromise).path();
+  const backup = JSON.parse(await readFile(file, 'utf8'));
+  expect(backup.academy).toEqual({ rank: 'Apprentice', stage: 'discipline', darth: false });
+  expect(backup.history).toHaveLength(7);
+  expect(backup.history.slice(0, 6)).toEqual(legacy.history);
+  expect(backup.journal).toEqual(legacy.journal);
+  expect(backup.priorities).toEqual(legacy.priorities);
+  expect(backup.vocabulary).toEqual(legacy.vocabulary);
+  expect(backup.daily).toEqual(legacy.daily);
+  expect(backup.code).toEqual([]);
+  expect(backup.xpSince.vitality).toBeGreaterThan(at);
+
+  const cleanContext = await context.browser().newContext();
+  try {
+    const restored = await cleanContext.newPage();
+    await restored.goto(new URL(root + '#settings', page.url()).href);
+    await importProfile(restored, file);
+    await go(restored, '#profile');
+    await expect(restored.locator('.rank-title')).toHaveText('Ученик');
+    await expect(restored.locator('.path-stages summary').filter({ hasText: 'Посвящение' })).toContainText('Пройден');
+  } finally {
+    await cleanContext.close();
+  }
+
+  await importProfile(page, legacyFile);
+  await go(page, '#profile');
+  await expect(page.locator('.rank-title')).toHaveText('Ученик');
 });

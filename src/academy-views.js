@@ -3,10 +3,10 @@ import { tenets } from './academy.js';
 const escape = value => String(value).replace(/[&<>"']/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function conditionList(conditions) {
+function conditionList(conditions, recorded = false) {
   return '<ul class="clean-list rank-conditions">' + conditions.map(item =>
-    '<li><span>' + item.label + '</span><strong class="' + (item.done ? 'met' : '') + '">' +
-    Math.min(item.value, item.target) + ' / ' + item.target + '</strong></li>'
+    '<li><span>' + item.label + '</span><strong class="' + (recorded || item.done ? 'met' : '') + '">' +
+    (recorded ? item.target : Math.min(item.value, item.target)) + ' / ' + item.target + '</strong></li>'
   ).join('') + '</ul>';
 }
 
@@ -15,9 +15,11 @@ export function rankPanel(academy, full = false) {
   const completed = academy.ranks.filter(rank => rank.done).length;
   const detail = next ? '<p class="rank-next">Следующий ранг · ' + next.title + '</p>' + conditionList(next.conditions) :
     '<p>Все ранги открыты.</p>';
+  const title = academy.darth.available ? '<p class="rank-next">Особый титул · Darth</p>' +
+    (academy.darth.done ? '<p class="overline">Титул присвоен</p>' : conditionList(academy.darth.conditions)) : '';
   return '<section class="panel rank-panel"><div class="section-heading"><h2>Ранг Академии</h2><span class="overline">' +
-    academy.rank.english + '</span></div><p class="rank-title">' + academy.rank.title + '</p>' +
-    '<progress value="' + completed + '" max="' + academy.ranks.length + '" aria-label="Открытые ранги"></progress>' + detail +
+    academy.rank.id + '</span></div><p class="rank-title">' + academy.rank.title + '</p>' +
+    '<progress value="' + completed + '" max="' + academy.ranks.length + '" aria-label="Открытые ранги"></progress>' + detail + title +
     (full ? '<details class="rank-all"><summary>Все ранги</summary><ol class="clean-list">' +
       academy.ranks.map(rank => '<li><span>' + rank.title + '</span><small>' +
         (rank.done ? 'Открыт' : rank.current ? 'Следующий' : 'Предстоит') + '</small></li>').join('') +
@@ -33,7 +35,7 @@ export function pathPanel(academy, full = false) {
     (full ? '<div class="path-stages">' + academy.stages.map(stage =>
       '<details' + (stage.current ? ' open' : '') + '><summary>' + stage.title + '<small>' +
       (stage.done ? 'Пройден' : stage.current ? 'Текущий этап' : 'Предстоит') + '</small></summary>' +
-      conditionList(stage.conditions) + '</details>').join('') + '</div>' :
+      conditionList(stage.conditions, stage.done) + '</details>').join('') + '</div>' :
       (current ? '<h3>' + current.title + '</h3>' + conditionList(current.conditions) : '<p>Путь завершён.</p>') +
       '<a href="#profile">Все этапы</a>') + '</section>';
 }
